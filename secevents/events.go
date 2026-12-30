@@ -49,7 +49,10 @@ const (
 	AttrChange        = "change"
 	AttrSummary       = "summary"
 	AttrIncidentRef   = "incident_ref"
-	AttrAPIKeyRef     = "api_key_ref"
+	// AttrAPIKeyRef names the reference to the key used on a signing call. The member
+	// is not called api_key_ref: event stamping takes out every attribute whose name
+	// holds "api_key", as it takes such a name for the credential itself.
+	AttrAPIKeyRef = "signing_key_ref"
 )
 
 // Severity classifies a security event for SIEM triage and log-level mapping.

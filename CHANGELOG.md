@@ -4,6 +4,22 @@ Notable changes to this library, newest first. Versions are git tags; this file 
 for whoever bumps the dependency — what changed, and what it means for code that already
 uses it.
 
+## v1.6.0
+
+Two members of a security event that were lost without a word now reach the log. No exported Go name or signature
+changed.
+
+### Fixed
+
+- **The key reference of a signing call is in the event.** `SigningEgressCall` wrote `SigningEgress.APIKeyRef` under
+  `api_key_ref`, a name that event stamping takes out as a credential, so it never reached any sink. The member is now
+  `signing_key_ref`, and `AttrAPIKeyRef` holds that name. An empty reference adds no member, as before. If your own code
+  or a SIEM rule writes or searches for `api_key_ref` as literal text, change it to `signing_key_ref`; code that uses
+  `AttrAPIKeyRef` needs only the new version.
+- **A severity given as a `Severity` is honoured.** In an event built by hand,
+  `Attributes[AttrSeverity] = SeverityHigh` was logged as `info`; only a plain string was read. Both are read now, so
+  such an event is logged at its own severity and level, and an alert on that level may start to fire.
+
 ## v1.5.0
 
 **Brings Azugo v0.53** (through go-platform-kit v1.16.0). No source change in this library.
