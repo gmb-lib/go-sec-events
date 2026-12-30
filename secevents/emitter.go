@@ -240,9 +240,11 @@ func (e *Emitter) EgressViolation(ctx *azugo.Context, eg Egress) error {
 // SigningEgress is an outbound call to the signing tier (the QTSP-facing
 // signing services).
 type SigningEgress struct {
-	Actor     broker.Actor
-	Target    string
-	APIKeyRef string // a reference to the key used, never the key itself
+	Actor  broker.Actor
+	Target string
+	// APIKeyRef is a reference to the key used, never the key itself. The event
+	// carries it as signing_key_ref (AttrAPIKeyRef).
+	APIKeyRef string
 	Outcome   broker.Outcome
 }
 
@@ -257,7 +259,10 @@ func (e *Emitter) SigningEgressCall(ctx *azugo.Context, s SigningEgress) error {
 	ev := security(EventSigningEgress, sev, "", outcomeOr(s.Outcome))
 	ev.Actor = actor(s.Actor)
 	ev.Attributes[AttrTarget] = s.Target
-	ev.Attributes[AttrAPIKeyRef] = s.APIKeyRef
+
+	if s.APIKeyRef != "" {
+		ev.Attributes[AttrAPIKeyRef] = s.APIKeyRef
+	}
 
 	return e.Emit(ctx, ev)
 }
@@ -407,17 +412,21 @@ func severityOr(s Severity) Severity {
 }
 
 // severityOf reads the severity attribute back off an envelope (used by sinks),
-// defaulting to info.
+// defaulting to info. An event made by hand may hold it as a string or as a
+// Severity; both are read.
 func severityOf(ev *broker.Envelope) Severity {
 	if ev == nil {
 		return SeverityInfo
 	}
 
-	if s, ok := ev.Attributes[AttrSeverity].(string); ok && s != "" {
-		return Severity(s)
+	switch s := ev.Attributes[AttrSeverity].(type) {
+	case string:
+		return severityOr(Severity(s))
+	case Severity:
+		return severityOr(s)
+	default:
+		return SeverityInfo
 	}
-
-	return SeverityInfo
 }
 
 // MaxAttrValueLen is the maximum length (in runes) of a string attribute value;
